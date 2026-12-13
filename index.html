@@ -105,7 +105,7 @@ canvas{display:block}
 <section class="box"><h2>재련 기록</h2><div id="rf"></div></section>
 </div>
 <div class="grid2">
-<section class="box"><h2>알림</h2><div class="filters"><button data-f="all" aria-pressed="true">전체</button><button data-f="crit" aria-pressed="false">중요만</button><button data-f="kn" aria-pressed="false">기사</button><button data-f="el" aria-pressed="false">요정</button></div><div id="feed"></div></section>
+<section class="box"><h2>알림 <span style="font-size:13px;color:var(--dim);font-family:'Noto Sans KR'">(자세한 건 텔레그램)</span></h2><div class="filters"><button data-f="all" aria-pressed="true">전체</button><button data-f="crit" aria-pressed="false">중요만</button><button data-f="kn" aria-pressed="false">기사</button><button data-f="el" aria-pressed="false">요정</button></div><div id="feed"></div></section>
 <section class="box"><h2>최근 드랍 · 채팅</h2><div id="drops"></div></section>
 </div>
 <p class="empty" style="margin-top:18px;font-size:13px">ntfy 무료 한도(하루 250개)를 아끼려고, 데이터는 이 페이지를 열 때(10분 넘게 지났을 때)나 ↻를 누를 때만 받아와. 응답은 30초쯤 걸려.</p>
@@ -139,7 +139,7 @@ function send(topic,cmd){if(!topic)return;fetch('https://ntfy.sh/'+encodeURIComp
 function ingest(m){
  if(m.event!=='message')return;
  const tp=m.topic,msg=m.message||'',ts=m.time*1000;
- if(tp===TK+'_d'||tp===TB+'_d'){try{const o=JSON.parse(msg);if(o&&o.v&&snaps[o.c]){const arr=snaps[o.c];if(!arr.length||arr[arr.length-1].t<o.t)arr.push(o);if(arr.length>500)arr.shift();}}catch(e){}return;}
+ if(tp===TK+'_d'||tp===TB+'_d'){try{const o=JSON.parse(msg);if(o&&o.v&&snaps[o.c]){const arr=snaps[o.c];if(!arr.length||arr[arr.length-1].t<o.t)arr.push(o);if(arr.length>500)arr.shift();(o.al||[]).forEach(x=>{const id=o.c+x[0]+x[1];if(feed.some(f=>f.id===id))return;feed.push({id,c:o.c,t:x[0],text:x[1],crit:/💀|🔌|⚔️|🩸|🎁|🎯|🧊/.test(x[1])});});feed.sort((p,q)=>p.t-q.t);if(feed.length>300)feed.splice(0,feed.length-300);}}catch(e){}return;}
  const c=tp===TB?'요정':'기사';
  if(m.attachment&&/image/.test(m.attachment.type||'')){shots[c]={url:m.attachment.url,t:ts};return;}
  if(msg[0]!=='[')return;
