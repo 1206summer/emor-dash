@@ -106,7 +106,7 @@ canvas{display:block}
 </div>
 <div class="grid2">
 <section class="box"><h2>알림</h2><div class="filters"><button data-f="all" aria-pressed="true">전체</button><button data-f="crit" aria-pressed="false">중요만</button><button data-f="kn" aria-pressed="false">기사</button><button data-f="el" aria-pressed="false">요정</button></div><div id="feed"></div></section>
-<section class="box"><h2>최근 드랍 · 채팅</h2><div id="drops"></div><h2 style="margin-top:16px">스크린샷</h2><div id="shots"></div></section>
+<section class="box"><h2>최근 드랍 · 채팅</h2><div id="drops"></div></section>
 </div>
 <p class="empty" style="margin-top:18px;font-size:13px">데이터는 게임 탭 스크립트가 2분마다 보내. 명령 버튼 응답은 10초쯤 걸려.</p>
 </div>
@@ -144,7 +144,7 @@ function ingest(m){
  if(msg[0]!=='[')return;
  const text=msg.replace(/^\[[^\]]+\]\s*/,'');
  if(feed.some(f=>f.id===m.id))return;
- feed.push({id:m.id,c,t:ts,text,crit:/💀|🔌|⚔️|🩸|🎁|🎯/.test(text)});
+ feed.push({id:m.id,c,t:ts,text,crit:/💀|🔌|⚔️|🩸|🎁|🎯|🧊/.test(text)});
  if(feed.length>300)feed.shift();
 }
 
@@ -178,12 +178,12 @@ function card(c){
  if(!o)return `<article class="card ${cls}"><div class="top"><h2>${c}</h2><span class="pill warn">데이터 없음</span></div><p class="empty">게임 탭에서 새 북마크를 클릭하면 2분 안에 여기 떠.</p></article>`;
  const st=stats(o),age=(Date.now()-o.t)/60000;
  let pill='사냥 중',pc='';
- if(age>6){pill='신호 없음';pc='bad';}else if(o.dead){pill='사망';pc='bad';}else if(!o.auto){pill='자동사냥 꺼짐';pc='warn';}
+ if(age>6){pill='신호 없음';pc='bad';}else if(o.conn===false){pill='서버 연결 끊김';pc='bad';}else if(o.dead){pill='사망';pc='bad';}else if(o.frz>=3){pill='멈춤 의심 '+o.frz+'분';pc='bad';}else if(!o.auto){pill='자동사냥 꺼짐';pc='warn';}else if(o.vis===false){pill='사냥 중 · 탭 숨김';pc='warn';}
  if(o.muted&&!pc)pill+=' · 무음';
  const hpPct=o.mhp&&o.hp!=null?Math.max(0,Math.min(100,o.hp/o.mhp*100)):null;
  const bagPct=o.bag!=null?o.bag/o.bagMax*100:0;
  const buffs=(o.buffs||[]).map(b=>`<span class="chip ${b[1]<=5?'low':''}">${esc(b[0])} ${esc(b[1])}분</span>`).join('');
- const cmds=[['상태','상태'],['스샷','스샷'],['요약','요약'],['리셋','리셋'],['조용 60','조용 60'],['해제','해제']].map(x=>`<button data-c="${c}" data-cmd="${x[1]}">${x[0]}</button>`).join('');
+ const cmds=[['상태','상태'],['요약','요약'],['리셋','리셋'],['조용 60','조용 60'],['해제','해제']].map(x=>`<button data-c="${c}" data-cmd="${x[1]}">${x[0]}</button>`).join('');
  return `<article class="card ${cls}">
  <div class="top"><h2>${c}</h2><span class="lv num">Lv ${esc(o.lv??'?')}</span><span class="pill ${pc}">${pill}</span></div>
  <div class="bar"><i style="width:${Math.max(0,Math.min(100,o.e||0))}%"></i></div>
@@ -204,7 +204,7 @@ function card(c){
  ${buffs?`<div class="eta">${buffs}</div>`:''}
  <canvas class="spark" data-c="${c}"></canvas>
  <div class="sub"><span>최근 12시간 레벨 진행</span><span>마지막 신호 ${ago(o.t)}</span></div>
- ${age>6?`<div class="stale">6분 넘게 데이터가 안 옴 — 게임 탭이 꺼졌거나 새로고침 후 북마크를 안 눌렀을 수 있어.</div>`:''}
+ ${age>6?`<div class="stale">6분 넘게 데이터가 안 옴 — 게임 탭이 꺼졌거나 새로고침 후 북마크를 안 눌렀을 수 있어.</div>`:o.conn===false?`<div class="stale">서버 연결이 끊겼어 — 업데이트나 점검일 수 있음. 게임 탭 새로고침 후 재접속하고 북마크 다시 클릭.</div>`:o.frz>=3?`<div class="stale">${o.frz}분째 HP·경험치·골드가 그대로야 — 게임이 멈췄을 가능성.</div>`:o.vis===false?`<div class="stale" style="color:var(--gold)">게임 탭이 숨김 상태 — 크롬이 느리게 돌려서 사냥이 느려질 수 있어.</div>`:''}
  <div class="cmds">${cmds}</div>
  </article>`;
 }
@@ -248,8 +248,6 @@ function renderDrops(){
   h+=d.length?d.map(x=>`<div class="row"><span class="m">🎁 ${esc(x)}</span></div>`).join(''):'<p class="empty" style="margin:2px 0">드랍 기록 없음</p>';
   if(l.length)h+=`<details><summary class="empty" style="cursor:pointer">최근 채팅 ${l.length}줄</summary>${l.map(x=>`<div class="row"><span class="m">${esc(x)}</span></div>`).join('')}</details>`;});
  $('#drops').innerHTML=h||'<p class="empty">데이터 없음</p>';
- const sh=['기사','요정'].filter(c=>shots[c]).map(c=>`<figure><figcaption>${c} · ${hm(shots[c].t)}</figcaption><img src="${esc(shots[c].url)}" alt="${c} 게임 화면" loading="lazy"></figure>`).join('');
- $('#shots').innerHTML=sh||'<p class="empty">캐릭 카드의 "스샷" 버튼을 누르면 여기 떠. 게임 탭이 화면에 보여야 찍혀.</p>';
 }
 
 function render(){
