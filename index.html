@@ -108,7 +108,7 @@ canvas{display:block}
 <section class="box"><h2>알림</h2><div class="filters"><button data-f="all" aria-pressed="true">전체</button><button data-f="crit" aria-pressed="false">중요만</button><button data-f="kn" aria-pressed="false">기사</button><button data-f="el" aria-pressed="false">요정</button></div><div id="feed"></div></section>
 <section class="box"><h2>최근 드랍 · 채팅</h2><div id="drops"></div></section>
 </div>
-<p class="empty" style="margin-top:18px;font-size:13px">데이터는 게임 탭 스크립트가 2분마다 보내. 명령 버튼 응답은 10초쯤 걸려.</p>
+<p class="empty" style="margin-top:18px;font-size:13px">ntfy 무료 한도(하루 250개)를 아끼려고, 데이터는 이 페이지를 열 때(10분 넘게 지났을 때)나 ↻를 누를 때만 받아와. 응답은 30초쯤 걸려.</p>
 </div>
 
 <script>
@@ -117,7 +117,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 let TK=ls.get('emor.tk')||'',TB=ls.get('emor.tb')||'';
-let filt='all',lastId=null,timer=null;
+let filt='all',lastId=null,timer=null,lastAsk=0;
 const snaps={'기사':[],'요정':[]};
 let feed=[];const shots={};
 const fmtK=n=>{if(n==null||isNaN(n))return'–';const g=n<0?'-':'';const a=Math.abs(n);return g+(a>=1e8?(a/1e8).toFixed(2)+'억':a>=1e4?(a/1e4).toFixed(1)+'만':Math.round(a).toLocaleString())};
@@ -130,7 +130,8 @@ function showSetup(v){$('#setup').style.display=v?'block':'none';$('#tk').value=
 $('#setup').addEventListener('submit',e=>{e.preventDefault();TK=$('#tk').value.trim();TB=$('#tb').value.trim();ls.set('emor.tk',TK);ls.set('emor.tb',TB);showSetup(false);reload();});
 $('#cancel').addEventListener('click',()=>showSetup(false));
 $('#gear').addEventListener('click',()=>showSetup(true));
-$('#refresh').addEventListener('click',()=>{send(TK,'갱신');send(TB,'갱신');setTimeout(poll,4000);setTimeout(poll,12000);});
+const ask=()=>{send(TK,'갱신');send(TB,'갱신');lastAsk=Date.now();$('#upd').textContent='최신 정보 요청함 — 30초쯤 걸려';setTimeout(poll,20000);setTimeout(poll,40000);setTimeout(poll,60000);};
+$('#refresh').addEventListener('click',ask);
 document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{filt=b.dataset.f;document.querySelectorAll('.filters button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderFeed();}));
 
 function send(topic,cmd){if(!topic)return;fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:cmd}).catch(()=>{});}
@@ -178,7 +179,7 @@ function card(c){
  if(!o)return `<article class="card ${cls}"><div class="top"><h2>${c}</h2><span class="pill warn">데이터 없음</span></div><p class="empty">게임 탭에서 새 북마크를 클릭하면 2분 안에 여기 떠.</p></article>`;
  const st=stats(o),age=(Date.now()-o.t)/60000;
  let pill='사냥 중',pc='';
- if(age>6){pill='신호 없음';pc='bad';}else if(o.conn===false){pill='서버 연결 끊김';pc='bad';}else if(o.dead){pill='사망';pc='bad';}else if(o.frz>=3){pill='멈춤 의심 '+o.frz+'분';pc='bad';}else if(!o.auto){pill='자동사냥 꺼짐';pc='warn';}else if(o.vis===false){pill='사냥 중 · 탭 숨김';pc='warn';}
+ if(age>40){pill='오래된 정보';pc='warn';}else if(o.conn===false){pill='서버 연결 끊김';pc='bad';}else if(o.dead){pill='사망';pc='bad';}else if(o.frz>=3){pill='멈춤 의심 '+o.frz+'분';pc='bad';}else if(!o.auto){pill='자동사냥 꺼짐';pc='warn';}else if(o.vis===false){pill='사냥 중 · 탭 숨김';pc='warn';}
  if(o.muted&&!pc)pill+=' · 무음';
  const hpPct=o.mhp&&o.hp!=null?Math.max(0,Math.min(100,o.hp/o.mhp*100)):null;
  const bagPct=o.bag!=null?o.bag/o.bagMax*100:0;
@@ -204,7 +205,7 @@ function card(c){
  ${buffs?`<div class="eta">${buffs}</div>`:''}
  <canvas class="spark" data-c="${c}"></canvas>
  <div class="sub"><span>최근 12시간 레벨 진행</span><span>마지막 신호 ${ago(o.t)}</span></div>
- ${age>6?`<div class="stale">6분 넘게 데이터가 안 옴 — 게임 탭이 꺼졌거나 새로고침 후 북마크를 안 눌렀을 수 있어.</div>`:o.conn===false?`<div class="stale">서버 연결이 끊겼어 — 업데이트나 점검일 수 있음. 게임 탭 새로고침 후 재접속하고 북마크 다시 클릭.</div>`:o.frz>=3?`<div class="stale">${o.frz}분째 HP·경험치·골드가 그대로야 — 게임이 멈췄을 가능성.</div>`:o.vis===false?`<div class="stale" style="color:var(--gold)">게임 탭이 숨김 상태 — 크롬이 느리게 돌려서 사냥이 느려질 수 있어.</div>`:''}
+ ${age>40?`<div class="stale" style="color:var(--gold)">${ago(o.t)} 정보야. ↻ 눌러도 1분 넘게 안 바뀌면 게임 탭이 꺼졌거나 북마크를 다시 눌러야 해.</div>`:o.conn===false?`<div class="stale">서버 연결이 끊겼어 — 업데이트나 점검일 수 있음. 게임 탭 새로고침 후 재접속하고 북마크 다시 클릭.</div>`:o.frz>=3?`<div class="stale">${o.frz}분째 HP·경험치·골드가 그대로야 — 게임이 멈췄을 가능성.</div>`:o.vis===false?`<div class="stale" style="color:var(--gold)">게임 탭이 숨김 상태 — 크롬이 느리게 돌려서 사냥이 느려질 수 있어.</div>`:''}
  <div class="cmds">${cmds}</div>
  </article>`;
 }
@@ -255,11 +256,12 @@ function render(){
  document.querySelectorAll('canvas.spark').forEach(spark);
  renderBoss();renderRf();renderFeed();renderDrops();
 }
-$('#chars').addEventListener('click',e=>{const b=e.target.closest('button[data-cmd]');if(!b)return;const c=b.dataset.c,cmd=b.dataset.cmd;send(c==='요정'?TB:TK,cmd);b.textContent='보냄 ✓';setTimeout(poll,6000);setTimeout(poll,15000);setTimeout(render,2000);});
+$('#chars').addEventListener('click',e=>{const b=e.target.closest('button[data-cmd]');if(!b)return;const c=b.dataset.c,cmd=b.dataset.cmd;send(c==='요정'?TB:TK,cmd);b.textContent='보냄 ✓';setTimeout(poll,20000);setTimeout(poll,40000);setTimeout(render,2000);});
 new ResizeObserver(()=>document.querySelectorAll('canvas.spark').forEach(spark)).observe(document.body);
 
-function reload(){snaps['기사']=[];snaps['요정']=[];feed=[];lastId=null;clearInterval(timer);render();poll();timer=setInterval(poll,20000);}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
+const stale=()=>['기사','요정'].some(c=>{const a=snaps[c];return !a.length||Date.now()-a[a.length-1].t>10*60000;});
+function reload(){snaps['기사']=[];snaps['요정']=[];feed=[];lastId=null;clearInterval(timer);render();poll().then(()=>{if(stale()&&Date.now()-lastAsk>5*60000)ask();});timer=setInterval(poll,30000);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll().then(()=>{if(stale()&&Date.now()-lastAsk>5*60000)ask();});});
 if(!TK&&!TB){showSetup(true);render();$('#upd').textContent='토픽을 먼저 입력해줘';}else reload();
 }
 </script>
