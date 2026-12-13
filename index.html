@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101218">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="에모르 현황">
+<title>에모르 듀캐릭 현황</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101218;--panel:#181b24;--line:#272b38;--ink:#e9e6df;--dim:#9a9aa6;--gold:#e0a63a;--red:#ef5350;--kn:#7aa2e3;--el:#5cc48a;--ok:#5cc48a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Noto Serif KR",serif;margin:0;line-height:1.1}
+button{font:inherit;color:var(--ink);background:#232736;border:1px solid #333a4d;border-radius:10px;min-height:40px;padding:0 12px;cursor:pointer}
+button:active{background:#2e3447}button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 14px}
+body>.wrap:last-of-type{padding-bottom:40px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(180deg,#1b1710,#101218);border-bottom:1px solid #3a2f18}
+header .wrap{display:flex;align-items:center;gap:12px;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:14px;flex-wrap:wrap}
+header h1{font-size:clamp(21px,5.5vw,28px);color:var(--gold);flex:1}
+#upd{color:var(--dim);font-size:13px}
+</style>
+<header><div class="wrap"><h1>에모르 듀캐릭 현황</h1><span id="upd" class="num">불러오는 중…</span><button id="refresh" aria-label="새로고침">↻</button><button id="gear" aria-label="설정">설정</button></div></header>
+
+<style>
+#setup{display:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
+#setup label{display:block;margin:10px 0 4px;color:var(--dim)}
+#setup input{width:100%;font:16px "Noto Sans KR",sans-serif;padding:10px;border-radius:10px;border:1px solid #39405a;background:#0d0f14;color:var(--ink)}
+#setup .row{display:flex;gap:8px;margin-top:14px}
+#setup p{margin:0 0 6px;color:var(--dim)}
+</style>
+<div class="wrap">
+<form id="setup">
+<h2 style="font-size:20px">ntfy 토픽 입력</h2>
+<p>폰 ntfy 앱에서 구독한 토픽 이름 그대로. 이 폰(브라우저)에만 저장돼.</p>
+<label for="tk">기사 토픽</label><input id="tk" autocomplete="off" autocapitalize="off" placeholder="예: emor_knight">
+<label for="tb">요정 토픽</label><input id="tb" autocomplete="off" autocapitalize="off" placeholder="예: emor_bow">
+<div class="row"><button type="submit" style="background:var(--gold);color:#1a1405;border:0;font-weight:700">저장</button><button type="button" id="cancel">취소</button></div>
+</form>
+</div>
+
+<style>
+#chars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;border-top:4px solid var(--c)}
+.card.kn{--c:var(--kn)}.card.el{--c:var(--el)}
+.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.top h2{font-size:30px;color:var(--c)}
+.top .lv{font-size:22px;font-weight:700}
+.pill{margin-left:auto;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:#22303a;color:var(--ok)}
+.pill.bad{background:#3a1d1f;color:var(--red)}.pill.warn{background:#3a2f18;color:var(--gold)}
+.bar{height:10px;border-radius:6px;background:#0c0e13;overflow:hidden;margin:6px 0 2px}
+.bar i{display:block;height:100%;background:var(--c)}
+.bar.bag i{background:var(--gold)}.bar.full i{background:var(--red)}
+.sub{display:flex;justify-content:space-between;color:var(--dim);font-size:13px}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.kv div{background:#12141b;border-radius:10px;padding:8px 10px}
+.kv b{display:block;font-size:19px}.kv span{color:var(--dim);font-size:12.5px}
+.eta{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.eta span,.chip{font-size:13px;background:#12141b;border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+.chip.low{border-color:var(--red);color:var(--red)}
+.cmds{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.cmds button{flex:1 1 auto;min-width:64px}
+.stale{color:var(--red);font-size:13px;margin-top:6px}
+canvas{display:block}
+.spark{width:100%;height:70px;margin-top:8px}
+@media(max-width:600px){.kv b{font-size:17px}.top h2{font-size:26px}}
+</style>
+<div class="wrap"><section id="chars"></section></div>
+
+<style>
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px;margin-top:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.box h2{font-size:19px;color:var(--gold);margin-bottom:10px}
+.row{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid #222634}
+.row:last-child{border:0}
+.row .who{font-size:12px;font-weight:700;padding:1px 7px;border-radius:6px;background:#1e2230;white-space:nowrap}
+.who.kn{color:var(--kn)}.who.el{color:var(--el)}
+.row .t{color:var(--dim);font-size:12.5px;white-space:nowrap}
+.row .m{flex:1;overflow-wrap:anywhere}
+.empty{color:var(--dim)}
+.rfrow{display:flex;align-items:center;gap:8px;margin:6px 0}
+.rfrow .n{width:9em;font-size:14px}
+.rfrow .bar{flex:1;margin:0}
+.rfrow .bar i{background:var(--gold)}
+.filters{display:flex;gap:6px;margin-bottom:6px}
+.filters button{min-height:34px;font-size:13px}
+.filters button[aria-pressed=true]{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.crit .m{color:#ffb4b2}
+#shots img{width:100%;border-radius:10px;display:block;margin-top:6px;background:#000}
+#shots figure{margin:0}#shots figcaption{color:var(--dim);font-size:13px}
+</style>
+<div class="wrap">
+<div class="grid2">
+<section class="box"><h2>보스 리젠</h2><div id="boss"></div></section>
+<section class="box"><h2>재련 기록</h2><div id="rf"></div></section>
+</div>
+<div class="grid2">
+<section class="box"><h2>알림</h2><div class="filters"><button data-f="all" aria-pressed="true">전체</button><button data-f="crit" aria-pressed="false">중요만</button><button data-f="kn" aria-pressed="false">기사</button><button data-f="el" aria-pressed="false">요정</button></div><div id="feed"></div></section>
+<section class="box"><h2>최근 드랍 · 채팅</h2><div id="drops"></div><h2 style="margin-top:16px">스크린샷</h2><div id="shots"></div></section>
+</div>
+<p class="empty" style="margin-top:18px;font-size:13px">데이터는 게임 탭 스크립트가 2분마다 보내. 명령 버튼 응답은 10초쯤 걸려.</p>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let TK=ls.get('emor.tk')||'',TB=ls.get('emor.tb')||'';
+let filt='all',lastId=null,timer=null;
+const snaps={'기사':[],'요정':[]};
+let feed=[];const shots={};
+const fmtK=n=>{if(n==null||isNaN(n))return'–';const g=n<0?'-':'';const a=Math.abs(n);return g+(a>=1e8?(a/1e8).toFixed(2)+'억':a>=1e4?(a/1e4).toFixed(1)+'만':Math.round(a).toLocaleString())};
+const fmtT=m=>{if(m==null||!isFinite(m)||m<0)return'–';m=Math.round(m);const h=Math.floor(m/60),mm=m-h*60;return h>0?h+'시간'+(mm?' '+mm+'분':''):mm+'분'};
+const hm=ts=>{const d=new Date(ts);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+const ago=ts=>{const m=(Date.now()-ts)/60000;return m<1?'방금':m<60?Math.round(m)+'분 전':fmtT(m)+' 전'};
+const who=c=>c==='요정'?'el':'kn';
+
+function showSetup(v){$('#setup').style.display=v?'block':'none';$('#tk').value=TK;$('#tb').value=TB;}
+$('#setup').addEventListener('submit',e=>{e.preventDefault();TK=$('#tk').value.trim();TB=$('#tb').value.trim();ls.set('emor.tk',TK);ls.set('emor.tb',TB);showSetup(false);reload();});
+$('#cancel').addEventListener('click',()=>showSetup(false));
+$('#gear').addEventListener('click',()=>showSetup(true));
+$('#refresh').addEventListener('click',()=>{send(TK,'갱신');send(TB,'갱신');setTimeout(poll,4000);setTimeout(poll,12000);});
+document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{filt=b.dataset.f;document.querySelectorAll('.filters button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderFeed();}));
+
+function send(topic,cmd){if(!topic)return;fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:cmd}).catch(()=>{});}
+
+function ingest(m){
+ if(m.event!=='message')return;
+ const tp=m.topic,msg=m.message||'',ts=m.time*1000;
+ if(tp===TK+'_d'||tp===TB+'_d'){try{const o=JSON.parse(msg);if(o&&o.v&&snaps[o.c]){const arr=snaps[o.c];if(!arr.length||arr[arr.length-1].t<o.t)arr.push(o);if(arr.length>500)arr.shift();}}catch(e){}return;}
+ const c=tp===TB?'요정':'기사';
+ if(m.attachment&&/image/.test(m.attachment.type||'')){shots[c]={url:m.attachment.url,t:ts};return;}
+ if(msg[0]!=='[')return;
+ const text=msg.replace(/^\[[^\]]+\]\s*/,'');
+ if(feed.some(f=>f.id===m.id))return;
+ feed.push({id:m.id,c,t:ts,text,crit:/💀|🔌|⚔️|🩸|🎁|🎯/.test(text)});
+ if(feed.length>300)feed.shift();
+}
+
+async function poll(){
+ if(!TK&&!TB)return;
+ const topics=[TK,TB,TK&&TK+'_d',TB&&TB+'_d'].filter(Boolean).map(encodeURIComponent).join(',');
+ const since=lastId||'12h';
+ try{
+  const r=await fetch('https://ntfy.sh/'+topics+'/json?poll=1&since='+encodeURIComponent(since));
+  if(!r.ok)throw new Error(r.status);
+  const txt=await r.text();
+  txt.split('\n').forEach(l=>{if(!l)return;let m;try{m=JSON.parse(l)}catch(e){return}ingest(m);if(m.id)lastId=m.id;});
+  $('#upd').textContent='업데이트 '+hm(Date.now());
+ }catch(e){$('#upd').textContent='연결 실패 — 잠시 후 재시도';}
+ render();
+}
+
+function stats(o){
+ const s=o.s||{};const hrs=(o.t-(s.t0||o.t))/36e5;const r={};
+ if(hrs>0.05){
+  if(o.g!=null&&s.g0!=null)r.gph=(o.g-s.g0)/hrs,r.gsum=o.g-s.g0;
+  if(o.lv!=null&&s.lv0!=null&&o.e!=null&&s.e0!=null){const tp=(o.lv-s.lv0)*100+(o.e-s.e0);r.lph=tp/100/hrs;r.lsum=tp/100;if(tp>0)r.next=(100-o.e)/(tp/hrs)*60;}
+  if(o.a!=null&&s.a0!=null){const ha=(o.t-s.at)/36e5,used=s.a0-o.a;r.aused=used;if(used>0&&ha>0)r.aeta=o.a/(used/ha)*60;}
+  if(o.bag!=null&&s.b0!=null){const hb=(o.t-s.bt)/36e5,add=o.bag-s.b0;if(add>0&&hb>0&&o.bag<o.bagMax)r.beta=(o.bagMax-o.bag)/(add/hb)*60;}
+ }
+ r.hrs=hrs;return r;
+}
+
+function card(c){
+ const arr=snaps[c],o=arr[arr.length-1],cls=who(c);
+ if(!o)return `<article class="card ${cls}"><div class="top"><h2>${c}</h2><span class="pill warn">데이터 없음</span></div><p class="empty">게임 탭에서 새 북마크를 클릭하면 2분 안에 여기 떠.</p></article>`;
+ const st=stats(o),age=(Date.now()-o.t)/60000;
+ let pill='사냥 중',pc='';
+ if(age>6){pill='신호 없음';pc='bad';}else if(o.dead){pill='사망';pc='bad';}else if(!o.auto){pill='자동사냥 꺼짐';pc='warn';}
+ if(o.muted&&!pc)pill+=' · 무음';
+ const hpPct=o.mhp&&o.hp!=null?Math.max(0,Math.min(100,o.hp/o.mhp*100)):null;
+ const bagPct=o.bag!=null?o.bag/o.bagMax*100:0;
+ const buffs=(o.buffs||[]).map(b=>`<span class="chip ${b[1]<=5?'low':''}">${esc(b[0])} ${esc(b[1])}분</span>`).join('');
+ const cmds=[['상태','상태'],['스샷','스샷'],['요약','요약'],['리셋','리셋'],['조용 60','조용 60'],['해제','해제']].map(x=>`<button data-c="${c}" data-cmd="${x[1]}">${x[0]}</button>`).join('');
+ return `<article class="card ${cls}">
+ <div class="top"><h2>${c}</h2><span class="lv num">Lv ${esc(o.lv??'?')}</span><span class="pill ${pc}">${pill}</span></div>
+ <div class="bar"><i style="width:${Math.max(0,Math.min(100,o.e||0))}%"></i></div>
+ <div class="sub num"><span>경험치 ${o.e!=null?o.e.toFixed(1)+'%':'–'}</span><span>다음 렙 ${fmtT(st.next)}</span></div>
+ <div class="kv num">
+  <div><span>HP</span><b>${o.hp!=null?o.hp.toLocaleString():'–'}</b>${hpPct!=null?`<span>${hpPct.toFixed(0)}%</span>`:''}</div>
+  <div><span>골드</span><b>${fmtK(o.g)}</b><span>${st.gph!=null?'+'+fmtK(st.gph)+'/시':'측정 중'}</span></div>
+  <div><span>${c==='요정'?'화살':'렙업 속도'}</span><b>${c==='요정'?fmtK(o.a):(st.lph!=null?st.lph.toFixed(2)+'렙/시':'–')}</b><span>${c==='요정'?(st.aeta?'바닥 '+fmtT(st.aeta):'–'):(st.lsum!=null?'+'+st.lsum.toFixed(1)+'렙':'')}</span></div>
+ </div>
+ <div class="sub num"><span>가방 ${o.bag??'–'}/${o.bagMax}</span><span>${st.beta?'꽉참 '+fmtT(st.beta):''}</span></div>
+ <div class="bar bag ${bagPct>=94?'full':''}"><i style="width:${bagPct}%"></i></div>
+ <div class="eta num" style="margin-top:10px">
+  <span>측정 ${st.hrs>0?st.hrs.toFixed(1)+'시간':'–'}</span>
+  ${c==='요정'&&st.lph!=null?`<span>렙업 ${st.lph.toFixed(2)}렙/시</span>`:''}
+  <span>사망 ${(o.s&&o.s.deaths)||0}회</span>
+  ${o.siege!=null?`<span>쟁탈전 ${fmtT(o.siege)} 후</span>`:''}
+ </div>
+ ${buffs?`<div class="eta">${buffs}</div>`:''}
+ <canvas class="spark" data-c="${c}"></canvas>
+ <div class="sub"><span>최근 12시간 레벨 진행</span><span>마지막 신호 ${ago(o.t)}</span></div>
+ ${age>6?`<div class="stale">6분 넘게 데이터가 안 옴 — 게임 탭이 꺼졌거나 새로고침 후 북마크를 안 눌렀을 수 있어.</div>`:''}
+ <div class="cmds">${cmds}</div>
+ </article>`;
+}
+
+function spark(cv){
+ const arr=snaps[cv.dataset.c].filter(o=>o.lv!=null&&o.e!=null);
+ const w=cv.clientWidth,h=cv.clientHeight,dpr=window.devicePixelRatio||1;
+ cv.width=w*dpr;cv.height=h*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,w,h);
+ if(arr.length<2){x.fillStyle='#9a9aa6';x.font='13px "Noto Sans KR"';x.fillText('데이터 쌓는 중',4,h/2);return;}
+ const pts=arr.map(o=>[o.t,o.lv+o.e/100]);
+ const t0=pts[0][0],t1=pts[pts.length-1][0]||t0+1;
+ let y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1]));if(y1-y0<0.05)y1=y0+0.05;
+ const X=t=>4+(t-t0)/(t1-t0||1)*(w-8),Y=v=>h-14-(v-y0)/(y1-y0)*(h-24);
+ const col=getComputedStyle(cv.closest('.card')).getPropertyValue('--c').trim()||'#e0a63a';
+ x.strokeStyle=col;x.lineWidth=2;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke();
+ x.fillStyle='#9a9aa6';x.font='11px "Noto Sans KR"';
+ x.fillText('Lv '+y0.toFixed(1),4,h-2);const lab='Lv '+y1.toFixed(1);x.fillText(lab,w-4-x.measureText(lab).width,10);
+}
+
+function renderBoss(){
+ const all={};['기사','요정'].forEach(c=>{const o=snaps[c][snaps[c].length-1];if(!o)return;(o.boss||[]).forEach(b=>{const p=all[b.n];if(!p||(b.k||0)>(p.k||0)||(b.ap||0)>(p.ap||0))all[b.n]=b;});});
+ const ks=Object.keys(all);
+ if(!ks.length){$('#boss').innerHTML='<p class="empty">아직 기록 없음. 채팅에 보스 출현/처치가 뜨면 여기 리젠 예상 시간이 나와.</p>';return;}
+ $('#boss').innerHTML=ks.map(n=>{const b=all[n];let s='';if(b.k&&b.w){const a=b.k+b.w[0]*60000,z=b.k+b.w[1]*60000,now=Date.now();s=now<a?`<b>${hm(a)}~${hm(z)}</b> (${fmtT((a-now)/60000)} 후)`:now<=z?`<b style="color:var(--red)">지금 리젠 구간</b> ~${hm(z)}`:`리젠 구간 지남 (${hm(z)})`;s+=` · ${esc(b.w[2])}`;}else if(b.ap)s='출현 '+hm(b.ap);return `<div class="row"><span class="m"><b>${esc(n)}</b></span><span class="num">${s}</span></div>`;}).join('');
+}
+
+function renderRf(){
+ const out=['기사','요정'].map(c=>{const o=snaps[c][snaps[c].length-1];if(!o||!o.rf||!o.rf.n)return '';const r=o.rf,ks=Object.keys(r.hits||{}).sort((a,b)=>r.hits[b]-r.hits[a]).slice(0,6);
+  return `<p style="margin:4px 0"><span class="who ${who(c)}" style="padding:1px 7px;border-radius:6px;background:#1e2230;font-size:12px;font-weight:700">${c}</span> <b class="num">${r.n}회</b> <span class="empty">${r.start?ago(r.start).replace(' 전','')+'째':''}</span></p>`+(ks.length?ks.map(k=>{const p=r.hits[k]/r.n*100;return `<div class="rfrow"><span class="n">${esc(k)}</span><div class="bar"><i style="width:${Math.min(100,p*5)}%"></i></div><span class="num">${r.hits[k]}회 · ${p.toFixed(1)}%</span></div>`}).join(''):'<p class="empty">4등급 이상 아직 없음</p>');}).filter(Boolean).join('');
+ $('#rf').innerHTML=out||'<p class="empty">재련창에서 재련(또는 자동재련) 버튼을 한 번 누르면 그때부터 기록돼.</p>';
+}
+
+function renderFeed(){
+ const list=feed.filter(f=>filt==='all'||(filt==='crit'&&f.crit)||filt===who(f.c)).slice(-60).reverse();
+ $('#feed').innerHTML=list.length?list.map(f=>`<div class="row ${f.crit?'crit':''}"><span class="who ${who(f.c)}">${f.c}</span><span class="m">${esc(f.text).replace(/\n/g,'<br>')}</span><span class="t num">${hm(f.t)}</span></div>`).join(''):'<p class="empty">최근 12시간 알림 없음</p>';
+}
+
+function renderDrops(){
+ let h='';['기사','요정'].forEach(c=>{const o=snaps[c][snaps[c].length-1];if(!o)return;const d=(o.drops||[]).slice().reverse(),l=(o.log||[]).slice().reverse();
+  h+=`<p style="margin:8px 0 2px"><span class="who ${who(c)}" style="padding:1px 7px;border-radius:6px;background:#1e2230;font-size:12px;font-weight:700">${c}</span></p>`;
+  h+=d.length?d.map(x=>`<div class="row"><span class="m">🎁 ${esc(x)}</span></div>`).join(''):'<p class="empty" style="margin:2px 0">드랍 기록 없음</p>';
+  if(l.length)h+=`<details><summary class="empty" style="cursor:pointer">최근 채팅 ${l.length}줄</summary>${l.map(x=>`<div class="row"><span class="m">${esc(x)}</span></div>`).join('')}</details>`;});
+ $('#drops').innerHTML=h||'<p class="empty">데이터 없음</p>';
+ const sh=['기사','요정'].filter(c=>shots[c]).map(c=>`<figure><figcaption>${c} · ${hm(shots[c].t)}</figcaption><img src="${esc(shots[c].url)}" alt="${c} 게임 화면" loading="lazy"></figure>`).join('');
+ $('#shots').innerHTML=sh||'<p class="empty">캐릭 카드의 "스샷" 버튼을 누르면 여기 떠. 게임 탭이 화면에 보여야 찍혀.</p>';
+}
+
+function render(){
+ $('#chars').innerHTML=card('기사')+card('요정');
+ document.querySelectorAll('canvas.spark').forEach(spark);
+ renderBoss();renderRf();renderFeed();renderDrops();
+}
+$('#chars').addEventListener('click',e=>{const b=e.target.closest('button[data-cmd]');if(!b)return;const c=b.dataset.c,cmd=b.dataset.cmd;send(c==='요정'?TB:TK,cmd);b.textContent='보냄 ✓';setTimeout(poll,6000);setTimeout(poll,15000);setTimeout(render,2000);});
+new ResizeObserver(()=>document.querySelectorAll('canvas.spark').forEach(spark)).observe(document.body);
+
+function reload(){snaps['기사']=[];snaps['요정']=[];feed=[];lastId=null;clearInterval(timer);render();poll();timer=setInterval(poll,20000);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
+if(!TK&&!TB){showSetup(true);render();$('#upd').textContent='토픽을 먼저 입력해줘';}else reload();
+}
+</script>
+</body>
+</html>
